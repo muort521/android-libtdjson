@@ -1,6 +1,6 @@
 # android-libtdjson
 
-[![Releases](https://github.com/up9cloud/android-libtdjson/actions/workflows/main.yml/badge.svg)](https://github.com/up9cloud/android-libtdjson/actions/workflows/main.yml)
+[![Releases](https://github.com/muort521/android-libtdjson/actions/workflows/main.yml/badge.svg)](https://github.com/muort521/android-libtdjson/actions/workflows/main.yml)
 
 Prebuilt [libtdjson](https://github.com/tdlib/td) for Android
 
@@ -15,7 +15,7 @@ Prebuilt [libtdjson](https://github.com/tdlib/td) for Android
 
 > Packages
 
-- maven
+- 不发布 Maven 包，只用 Release 里的 tar 包（AAR 对本地打包 jniLibs 的用法没有价值，且 GitHub Packages 拉取必须带 token）
 
 > Supported architectures
 
@@ -26,7 +26,7 @@ Prebuilt [libtdjson](https://github.com/tdlib/td) for Android
 | Android emulator | x86          | ✅   |
 |                  | x86_64       | ✅   |
 
-> 本仓库的 `build.sh` 目前固定只构建 `arm64-v8a`，CI 产物也只包含这一种架构；需要其它 ABI 时修改 `ABIs`。
+> 四种 ABI 全部构建，CI 一个架构约 25–30 分钟，四次约 2 小时。
 
 ## Installation
 
@@ -35,56 +35,22 @@ Prebuilt [libtdjson](https://github.com/tdlib/td) for Android
 - Download `jniLibs.tar.gz` (from `Releases`) and extract it to your ./app/`src/main/jniLibs/`
 - Download `./app/src/main/java/io/github/up9cloud/td/JsonClient.java` and put to your code base.
 
-> Method 2: Github Maven
+> Method 2: Github Maven（本仓库不再发布）
 
-- Add those to your `build.gradle` file
-
-  ```gradle
-  repositories {
-    google()
-    ...
-    maven {
-      name = "GitHubPackages"
-      url = uri("https://maven.pkg.github.com/up9cloud/android-libtdjson")
-      credentials {
-        username = System.getenv("GITHUB_ACTOR")
-        password = System.getenv("GITHUB_TOKEN")
-      }
-    }
-  }
-  dependencies {
-    // Modify the version, see release
-    implementation 'io.github.up9cloud:td:<version>'
-  }
-  ```
-
-- Setup ENVs
-
-  ```bash
-  export GITHUB_ACTOR=<your github account>
-  export GITHUB_TOKEN=<your github personal access token>
-  ```
-
-Other refs:
-
-- GitHub Docs - [Gradle registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry#installing-a-package)
-- [enefce/AndroidLibraryForGitHubPackagesDemo](https://github.com/enefce/AndroidLibraryForGitHubPackagesDemo)
+- 上游 `up9cloud/android-libtdjson` 的做法，本仓库已停用 Maven 发布，只提供 Method 1。
+- 仍想用 gradle 依赖时，可以自己 `./gradlew assembleRelease publish` 发到自己的 Packages（仓库地址跟随 `GITHUB_REPOSITORY`）。
 
 ## Dev memo
 
-- Bump the version of tdlib
+- 发新版本（手动触发 Actions，不在本地编译）
 
-  ```powershell
-  # 一条命令：解析版本提交 → 校验版本 → 改 prepare.sh 与 app/build.gradle → 提交 → 打 tag → 推送触发 CI
-  .\bump-td.ps1 v1.8.73
-  # 只看会改什么，不写文件
-  .\bump-td.ps1 1.8.73 -DryRun
-  # 只提交打标签，不推送
-  .\bump-td.ps1 1.8.73 -NoPush
-  ```
+  1. Actions → `build` → Run workflow，`tag` 填 `v1.8.73`
+  2. `prepare` job 自动：解析 TDLib 对应提交（优先官方 tag，没有则找 master 上 `Update version to X.Y.Z.` 的提交）→ 校验 `CMakeLists.txt` 版本 → 改 `prepare.sh` 的 `git checkout` 与 `app/build.gradle` 的 `getVersionName` → 提交 main → 打同名标签
+  3. `build` job 用该提交编译四种 ABI，产物挂到同名 Release
 
-  - 脚本优先用官方 tag（`tags/vX.Y.Z`）；没有 tag 时自动找 master 上 `Update version to X.Y.Z.` 那条提交的 hash，并回读该提交的 `CMakeLists.txt` 校验版本号。
-  - 要改的就是两处：`prepare.sh` 的 `git checkout` 和 `app/build.gradle` 的 `getVersionName`，其余配置（C++17、16 KB 对齐、arm64、Actions 权限）与版本无关，不用动。
+  - 标签已存在时会跳过改文件，直接重建（构建失败时重跑同一个标签即可）。
+  - 版本号/提交改了别处不用动：C++17、16 KB 对齐、Actions 权限都与版本无关。
+  - 本地验证脚本逻辑（需要 bash/jq，只改文件不提交）：`DRY_RUN=1 INPUT_TAG=v1.8.73 ./scripts/bump-td.sh`
 - Build on local, see `.github/workflows/main.yml` also
 
   ```bash
@@ -103,13 +69,6 @@ Other refs:
 
   ```bash
   docker run --rm -v $(pwd):/app sstc/android-ndk ./gradlew wrapper --gradle-version latest
-  ```
-
-- manually publish maven to github
-
-  ```bash
-  # The GITHUB_TOKEN must have `write:packages` permission
-  docker run --rm -v $(pwd):/app -e GITHUB_TOKEN=${GITHUB_TOKEN} sstc/android-ndk ./gradlew assembleRelease publish
   ```
 
 - `.travis.yml`: Travis CI has build time limitation (1 hour), and building this lib needs much more than it, so can't build on it.

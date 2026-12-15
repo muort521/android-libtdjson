@@ -1,56 +1,80 @@
-on: 
-  push:
-    tags:
-    - '*'
+name: build
 
-# 默认 GITHUB_TOKEN 是只读的，创建 Release 需要 contents:write，
-# 发布 Maven 包到 GitHub Packages 需要 packages:write
+# 只在手动运行时触发：填一个标签（如 v1.8.73），流水线自己去改版本文件、打标签、编译、发布。
+# 不再监听 push tag：避免推标签时重复构建，也不会出现“标签触发 + 手动触发”两套入口。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的标签，例如 v1.8.73（该版本必须已存在于 tdlib/td）'
+        required: true
+        type: string
+
 permissions:
   contents: write
-  packages: write
+
+concurrency:
+  group: release-build
+  cancel-in-progress: false
 
 jobs:
-  build:
+  # 改版本文件、提交、打标签（ubuntu-latest 自带 jq，构建容器里不一定有）
+  prepare:
     runs-on: ubuntu-latest
-    container:
-      image: sstc/android-ndk
-      env:
-        GITHUB_ACTOR: ${{ github.actor }}
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    outputs:
+      sha: ${{ steps.bump.outputs.sha }}
+      tag: ${{ steps.bump.outputs.tag }}
+      version: ${{ steps.bump.outputs.version }}
+      bumped: ${{ steps.bump.outputs.bumped }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bump TDLib version
+        id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: ./scripts/bump-td.sh
+
+  # 用 prepare 产出的提交编译，产物挂到同名标签的 Release
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    container:
+      image: sstc/android-ndk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
       - name: Show toolchain versions
         run: |
           echo "NDK: ${ANDROID_NDK_HOME}"
           cmake --version
           if [ -f "${ANDROID_NDK_HOME}/source.properties" ]; then cat "${ANDROID_NDK_HOME}/source.properties"; fi
-      - run: ./build.sh
+      - name: Build TDLib
+        run: ./build.sh
       - name: Verify libtdjson
         run: |
-          SO=jniLibs/arm64-v8a/libtdjson.so
-          ls -l "$SO"
-          sha256sum "$SO"
           READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          "$READELF" -d "$SO" | grep -E 'SONAME|NEEDED'
-          LOAD=$("$READELF" -l "$SO" | grep LOAD)
-          echo "$LOAD"
-          echo "$LOAD" | grep -q '0x4000' || echo "::warning::libtdjson.so 的 LOAD 对齐不是 16 KB，Android 15+ 设备可能无法加载"
+          for abi in armeabi-v7a arm64-v8a x86_64 x86; do
+            SO=jniLibs/$abi/libtdjson.so
+            ls -l "$SO"
+            sha256sum "$SO"
+            "$READELF" -d "$SO" | grep -E 'SONAME|NEEDED'
+            LOAD=$("$READELF" -l "$SO" | grep LOAD)
+            echo "$LOAD"
+            echo "$LOAD" | grep -q '0x4000' || echo "::warning::$abi 的 LOAD 对齐不是 16 KB，Android 15+ 设备可能无法加载"
+          done
       - run: |
           tar -czvf libs.tar.gz libs
           tar -czvf jniLibs.tar.gz jniLibs
       - uses: ncipollo/release-action@v1
         with:
+          tag: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
           allowUpdates: true
           artifacts: "libs.tar.gz,jniLibs.tar.gz"
           token: ${{ secrets.GITHUB_TOKEN }}
-      - run: |
-          cp -r ./jniLibs ./app/src/main/
-      - uses: gradle/actions/wrapper-validation@v4
-      - name: Build AAR
-        run: ./gradlew assembleRelease
-      # Maven 包只是顺手产物，发布失败（比如 Packages 未开启、权限不足）不影响
-      # Release 里的 libs.tar.gz / jniLibs.tar.gz，所以不让它把整个构建判失败
-      - name: Publish AAR to GitHub Packages (optional)
-        continue-on-error: true
-        run: |
-          ./gradlew publish || echo "::warning::AAR 发布到 GitHub Packages 失败，产物不受影响"
