@@ -45,14 +45,12 @@ fi
 emit "version=$VERSION"
 emit "tag=$TAG"
 
-# ---------------------------------------------------------------- 1. 标签已存在
+# ---------------------------------------------------------------- 1. 标签是否已存在
+# 已存在也照样重建：用当前仓库代码 + 同一 TDLib 版本重新构建，标签随后强制指到新的提交。
+# 这样重跑老标签时也能带上新的流水线改动（比如新增的 ABI）。
 git fetch --tags --quiet origin 2>/dev/null || true
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-	SHA="$(git rev-parse "refs/tags/$TAG^{commit}")"
-	echo "$TAG 已存在（$SHA），跳过版本修改，直接构建该标签"
-	emit "sha=$SHA"
-	emit "bumped=false"
-	exit 0
+	echo "$TAG 已存在，将用当前代码重建并把标签移到新提交"
 fi
 
 # ---------------------------------------------------------------- 2. 解析 TDLib 提交
@@ -131,17 +129,19 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 git add prepare.sh app/build.gradle
+BUMPED=false
 if git diff --cached --quiet; then
 	echo "版本文件没有变化，跳过提交"
 else
 	git commit -m "build: bump tdlib to $TAG"
 	git push origin "HEAD:main"
+	BUMPED=true
 fi
 
-git tag "$TAG"
-git push origin "refs/tags/$TAG"
+git tag -f "$TAG"
+git push --force origin "refs/tags/$TAG"
 
 SHA="$(git rev-parse HEAD)"
 echo "已推送 $TAG -> $SHA"
 emit "sha=$SHA"
-emit "bumped=true"
+emit "bumped=$BUMPED"
