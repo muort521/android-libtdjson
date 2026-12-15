@@ -10,10 +10,10 @@ if [ ! -d "td" ]; then
 	# - Goto https://github.com/tdlib/td/blame/master/CMakeLists.txt
 	# - Check the version from the line: `project(TDLib VERSION <version>...`
 	# - Copy version and paste to following:
-	# git checkout tags/v1.8.65
-	# - Click the commit link. (usually it will be "Update version to .....")
-	# - Copy the commit hash from the browser url link (e.q. https://github.com/tdlib/td/commit/<hash>) and paste it to:
-	git checkout a8f21f5230172634becc1739050ef23ecd6ea291
+	# 1.8.72 目前没有 tag（最新 tag 是 v1.8.71），因此锁定 master 上的版本提交。
+	# 该提交为 "Update version to 1.8.72."，CMakeLists 中 project(TDLib VERSION 1.8.72)。
+	# 若以后官方补了 tag，可改成：git checkout tags/v1.8.72
+	git checkout 13dc0eb1222c037858df722cb0141ec436bb23b2
 	cd ..
 fi
 

@@ -6,7 +6,9 @@ __DIR__="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 cd $__DIR__
 ./prepare.sh
 
-ABIs="x86 x86_64 armeabi-v7a arm64-v8a"
+# 只构建 arm64-v8a：TDLib 全量编译耗时很长，LocalBotApi 也只打包这一种 ABI。
+# 需要其它架构时把 ABI 加回来即可：x86 x86_64 armeabi-v7a arm64-v8a
+ABIs="arm64-v8a"
 
 for abi in $ABIs; do
 	# Method 1:

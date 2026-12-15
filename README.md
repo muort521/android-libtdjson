@@ -26,6 +26,8 @@ Prebuilt [libtdjson](https://github.com/tdlib/td) for Android
 | Android emulator | x86          | ✅   |
 |                  | x86_64       | ✅   |
 
+> 本仓库的 `build.sh` 目前固定只构建 `arm64-v8a`，CI 产物也只包含这一种架构；需要其它 ABI 时修改 `ABIs`。
+
 ## Installation
 
 > Method 1: Download jniLibs
@@ -71,7 +73,7 @@ Other refs:
 ## Dev memo
 
 - Bump the version of tdlib
-  - Modify the version for git checkout in `./prepare.sh`
+  - Modify the version for git checkout in `./prepare.sh`（有 tag 用 `tags/vX.Y.Z`；没有 tag 时锁 master 上 `Update version to X.Y.Z.` 那条提交的 hash，例如 1.8.72 用 `13dc0eb1222c037858df722cb0141ec436bb23b2`）
   - Modify the getVersionName function in `./app/build.gradle`
   - Git commit (message example: `bump td to vx.x.x`)
   - Git add tag (`git tag vx.x.x`, the tag version should be same as the version of tdlib)

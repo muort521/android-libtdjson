@@ -13,7 +13,22 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - name: Show toolchain versions
+        run: |
+          echo "NDK: ${ANDROID_NDK_HOME}"
+          cmake --version
+          if [ -f "${ANDROID_NDK_HOME}/source.properties" ]; then cat "${ANDROID_NDK_HOME}/source.properties"; fi
       - run: ./build.sh
+      - name: Verify libtdjson
+        run: |
+          SO=jniLibs/arm64-v8a/libtdjson.so
+          ls -l "$SO"
+          sha256sum "$SO"
+          READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$READELF" -d "$SO" | grep -E 'SONAME|NEEDED'
+          LOAD=$("$READELF" -l "$SO" | grep LOAD)
+          echo "$LOAD"
+          echo "$LOAD" | grep -q '0x4000' || echo "::warning::libtdjson.so 的 LOAD 对齐不是 16 KB，Android 15+ 设备可能无法加载"
       - run: |
           tar -czvf libs.tar.gz libs
           tar -czvf jniLibs.tar.gz jniLibs

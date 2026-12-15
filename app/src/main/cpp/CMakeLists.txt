@@ -16,8 +16,10 @@ add_subdirectory(${TD_DIR} td)
 
 if (CMAKE_CROSSCOMPILING)
   # https://www.programmersought.com/article/96492511236/
-  string(APPEND CMAKE_CXX_FLAGS " -std=c++14 -fno-omit-frame-pointer -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti")
-  string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--gc-sections -Wl,--exclude-libs,ALL")
+  # TDLib 1.8.72 要求 C++17（见 CMake/TdSetUpCompiler.cmake）
+  string(APPEND CMAKE_CXX_FLAGS " -std=c++17 -fno-omit-frame-pointer -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti")
+  # max-page-size=16384 保证 16 KB 页对齐，Android 15 / API 35+ 设备必需
+  string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384")
 
   add_library(tdjson_android SHARED td_json_jni.cpp ${root_DIR}/td/td/telegram/td_json_client.cpp)
   target_link_libraries(tdjson_android PRIVATE Td::TdJsonStatic tdcore)
