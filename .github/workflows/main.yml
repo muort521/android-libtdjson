@@ -3,6 +3,12 @@ on:
     tags:
     - '*'
 
+# 默认 GITHUB_TOKEN 是只读的，创建 Release 需要 contents:write，
+# 发布 Maven 包到 GitHub Packages 需要 packages:write
+permissions:
+  contents: write
+  packages: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
