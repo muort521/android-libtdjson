@@ -62,7 +62,10 @@ afterEvaluate {
         repositories {
             maven {
                 name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/up9cloud/android-libtdjson")
+                // 仓库归属跟随当前仓库（fork 后自动指向自己的 Packages），
+                // 不再写死 up9cloud，否则用别人的 token 发布会 403
+                def gprRepo = System.getenv("GITHUB_REPOSITORY") ?: "up9cloud/android-libtdjson"
+                url = uri("https://maven.pkg.github.com/${gprRepo}")
                 credentials {
                     username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR") ?: "up9cloud"
                     password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")

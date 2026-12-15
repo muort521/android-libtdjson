@@ -46,5 +46,11 @@ jobs:
       - run: |
           cp -r ./jniLibs ./app/src/main/
       - uses: gradle/actions/wrapper-validation@v4
-      - run: |
-          ./gradlew assembleRelease publish
+      - name: Build AAR
+        run: ./gradlew assembleRelease
+      # Maven 包只是顺手产物，发布失败（比如 Packages 未开启、权限不足）不影响
+      # Release 里的 libs.tar.gz / jniLibs.tar.gz，所以不让它把整个构建判失败
+      - name: Publish AAR to GitHub Packages (optional)
+        continue-on-error: true
+        run: |
+          ./gradlew publish || echo "::warning::AAR 发布到 GitHub Packages 失败，产物不受影响"
