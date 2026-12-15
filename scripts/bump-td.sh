@@ -89,8 +89,11 @@ fetch_cmakelists() {
 RAW_URL="https://raw.githubusercontent.com/tdlib/td/$TD_SHA/CMakeLists.txt"
 
 if CMAKE_LIST="$(fetch_cmakelists 2>/dev/null)" && [ -n "$CMAKE_LIST" ]; then
-	if ! printf '%s' "$CMAKE_LIST" | grep -q "project(TDLib VERSION $VERSION"; then
+	# 注意：不能用 printf|grep -q。开了 pipefail 后 grep -q 提前退出会让 printf
+	# 收到 SIGPIPE（Broken pipe），整条管道返回 141，把匹配成功误判成不匹配。
+	if [[ "$CMAKE_LIST" != *"project(TDLib VERSION $VERSION"* ]]; then
 		echo "::error::$TD_SHA 的 CMakeLists.txt 里不是 $VERSION 版本，已中止"
+		echo "实际读取到的开头内容：${CMAKE_LIST:0:300}"
 		exit 1
 	fi
 elif [ "$SOURCE_KIND" = "commit" ]; then
