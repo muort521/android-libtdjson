@@ -10,9 +10,9 @@ if [ ! -d "td" ]; then
 	# - Goto https://github.com/tdlib/td/blame/master/CMakeLists.txt
 	# - Check the version from the line: `project(TDLib VERSION <version>...`
 	# - Copy version and paste to following:
-	# 1.8.72 目前没有 tag（最新 tag 是 v1.8.71），因此锁定 master 上的版本提交。
-	# 该提交为 "Update version to 1.8.72."，CMakeLists 中 project(TDLib VERSION 1.8.72)。
-	# 若以后官方补了 tag，可改成：git checkout tags/v1.8.72
+	# 下面这行由 ./bump-td.ps1 自动维护，不要手改。
+	# 官方有 tag 时写 tags/vX.Y.Z；没有 tag 时写 master 上
+	# "Update version to X.Y.Z." 那条提交的 hash。
 	git checkout 13dc0eb1222c037858df722cb0141ec436bb23b2
 	cd ..
 fi

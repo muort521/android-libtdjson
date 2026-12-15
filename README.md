@@ -73,12 +73,18 @@ Other refs:
 ## Dev memo
 
 - Bump the version of tdlib
-  - Modify the version for git checkout in `./prepare.sh`（有 tag 用 `tags/vX.Y.Z`；没有 tag 时锁 master 上 `Update version to X.Y.Z.` 那条提交的 hash，例如 1.8.72 用 `13dc0eb1222c037858df722cb0141ec436bb23b2`）
-  - Modify the getVersionName function in `./app/build.gradle`
-  - Git commit (message example: `bump td to vx.x.x`)
-  - Git add tag (`git tag vx.x.x`, the tag version should be same as the version of tdlib)
-  - Push with tags (`git push && git push --tags`)
-  - Wait for CI task
+
+  ```powershell
+  # 一条命令：解析版本提交 → 校验版本 → 改 prepare.sh 与 app/build.gradle → 提交 → 打 tag → 推送触发 CI
+  .\bump-td.ps1 v1.8.73
+  # 只看会改什么，不写文件
+  .\bump-td.ps1 1.8.73 -DryRun
+  # 只提交打标签，不推送
+  .\bump-td.ps1 1.8.73 -NoPush
+  ```
+
+  - 脚本优先用官方 tag（`tags/vX.Y.Z`）；没有 tag 时自动找 master 上 `Update version to X.Y.Z.` 那条提交的 hash，并回读该提交的 `CMakeLists.txt` 校验版本号。
+  - 要改的就是两处：`prepare.sh` 的 `git checkout` 和 `app/build.gradle` 的 `getVersionName`，其余配置（C++17、16 KB 对齐、arm64、Actions 权限）与版本无关，不用动。
 - Build on local, see `.github/workflows/main.yml` also
 
   ```bash
