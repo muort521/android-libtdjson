@@ -13,7 +13,7 @@ if [ ! -d "td" ]; then
 	# 下面这行由 ./bump-td.ps1 自动维护，不要手改。
 	# 官方有 tag 时写 tags/vX.Y.Z；没有 tag 时写 master 上
 	# "Update version to X.Y.Z." 那条提交的 hash。
-	git checkout 13dc0eb1222c037858df722cb0141ec436bb23b2
+	git checkout 61f2c63ee8aa0020f00d1d937b3eefb47a466767
 	cd ..
 fi
 

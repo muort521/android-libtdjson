@@ -7,7 +7,7 @@ def getGroupId = { ->
 }
 
 def getVersionName = { ->
-    return "1.8.72"
+    return "1.8.73"
 }
 
 def getArtifactId = { ->
